@@ -32,6 +32,8 @@ class UserPayload {
   String? verifier;
   UserStatus status;
   bool isAdmin = false;
+  bool canManageDeviceGroups = false;
+  bool canCreateDeviceGroups = false;
 
   UserPayload.fromJson(Map<String, dynamic> json)
       : name = json['name'] ?? '',
@@ -45,7 +47,9 @@ class UserPayload {
             : json['status'] == -1
                 ? UserStatus.kUnverified
                 : UserStatus.kNormal,
-        isAdmin = json['is_admin'] == true;
+        isAdmin = json['is_admin'] == true,
+        canManageDeviceGroups = json['can_manage_device_groups'] == true,
+        canCreateDeviceGroups = json['can_create_device_groups'] == true;
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> map = {
@@ -57,6 +61,9 @@ class UserPayload {
           : status == UserStatus.kUnverified
               ? -1
               : 1,
+      'is_admin': isAdmin,
+      'can_manage_device_groups': canManageDeviceGroups,
+      'can_create_device_groups': canCreateDeviceGroups,
     };
     return map;
   }
@@ -82,6 +89,7 @@ class PeerPayload {
   String user_name = '';
   String? device_group_name;
   String note = '';
+  List<dynamic> tags = [];
 
   PeerPayload.fromJson(Map<String, dynamic> json)
       : id = json['id'] ?? '',
@@ -90,7 +98,8 @@ class PeerPayload {
         user = json['user'] ?? '',
         user_name = json['user_name'] ?? '',
         device_group_name = json['device_group_name'] ?? '',
-        note = json['note'] ?? '';
+        note = json['note'] ?? '',
+        tags = json['tags'] is List ? json['tags'] : [];
 
   static Peer toPeer(PeerPayload p) {
     return Peer.fromJson({
@@ -101,6 +110,7 @@ class PeerPayload {
       "hostname": p.info['device_name'],
       "device_group_name": p.device_group_name,
       "note": p.note,
+      "tags": p.tags,
     });
   }
 
@@ -286,16 +296,46 @@ class AbTag {
 }
 
 class DeviceGroupPayload {
+  String guid;
   String name;
+  String note;
+  String color;
+  int deviceCount;
+  String accessLevel;
+  bool canManage;
+  bool systemGroup;
 
-  DeviceGroupPayload(this.name);
+  DeviceGroupPayload(
+    this.name, {
+    this.guid = '',
+    this.note = '',
+    this.color = '#71857D',
+    this.deviceCount = 0,
+    this.accessLevel = 'view',
+    this.canManage = false,
+    this.systemGroup = false,
+  });
 
   DeviceGroupPayload.fromJson(Map<String, dynamic> json)
-      : name = json['name'] ?? '';
+      : guid = json['guid'] ?? '',
+        name = json['name'] ?? '',
+        note = json['note'] ?? '',
+        color = json['color'] ?? '#71857D',
+        deviceCount = json['device_count'] is int ? json['device_count'] : 0,
+        accessLevel = json['access_level'] ?? 'view',
+        canManage = json['can_manage'] == true,
+        systemGroup = json['system_group'] == true;
 
   Map<String, dynamic> toGroupCacheJson() {
     final Map<String, dynamic> map = {
+      'guid': guid,
       'name': name,
+      'note': note,
+      'color': color,
+      'device_count': deviceCount,
+      'access_level': accessLevel,
+      'can_manage': canManage,
+      'system_group': systemGroup,
     };
     return map;
   }

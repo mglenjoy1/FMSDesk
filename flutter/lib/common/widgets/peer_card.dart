@@ -1,6 +1,7 @@
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hbb/common/hbbs/hbbs.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/peer_tab_model.dart';
@@ -135,6 +136,10 @@ class _PeerCardState extends State<_PeerCard>
     final name = hideUsernameOnCard == true
         ? peer.hostname
         : '${peer.username}${peer.username.isNotEmpty && peer.hostname.isNotEmpty ? '@' : ''}${peer.hostname}';
+    final secondaryName =
+        widget.tab == PeerTabIndex.group && peer.device_group_name.isNotEmpty
+            ? '${peer.device_group_name}${name.isEmpty ? '' : '  ·  $name'}'
+            : name;
     final greyStyle = TextStyle(
         fontSize: 11,
         color: Theme.of(context).textTheme.titleLarge?.color?.withOpacity(0.6));
@@ -195,12 +200,12 @@ class _PeerCardState extends State<_PeerCard>
                         children: [
                           Flexible(
                             child: Tooltip(
-                              message: name,
+                              message: secondaryName,
                               waitDuration: const Duration(seconds: 1),
                               child: Align(
                                 alignment: Alignment.centerLeft,
                                 child: Text(
-                                  name,
+                                  secondaryName,
                                   style: isPortrait ? null : greyStyle,
                                   textAlign: TextAlign.start,
                                   overflow: TextOverflow.ellipsis,
@@ -280,6 +285,9 @@ class _PeerCardState extends State<_PeerCard>
 
   Widget _buildPeerCard(
       BuildContext context, Peer peer, Rx<BoxDecoration?> deco) {
+    if (widget.tab == PeerTabIndex.group) {
+      return _buildFmsDeskPeerCard(context, peer, deco);
+    }
     hideUsernameOnCard ??=
         bind.mainGetBuildinOption(key: kHideUsernameOnCard) == 'Y';
     final name = hideUsernameOnCard == true
@@ -409,6 +417,216 @@ class _PeerCardState extends State<_PeerCard>
           )
       ]),
     );
+  }
+
+  Widget _buildFmsDeskPeerCard(
+      BuildContext context, Peer peer, Rx<BoxDecoration?> deco) {
+    final accent = _fmsDeskGroupAccent(peer);
+    final displayName = peer.alias.isNotEmpty
+        ? peer.alias
+        : peer.hostname.isNotEmpty
+            ? peer.hostname
+            : formatID(peer.id);
+    final supportingName = peer.username.isNotEmpty
+        ? peer.username
+        : peer.hostname.isNotEmpty && peer.hostname != displayName
+            ? peer.hostname
+            : 'Enrolled remote client';
+    return Tooltip(
+      message: peer.note.isNotEmpty ? peer.note : 'Double-click to connect',
+      waitDuration: const Duration(milliseconds: 700),
+      child: Card(
+        color: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        child: Obx(
+          () => Container(
+            foregroundDecoration: deco.value,
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
+              borderRadius: BorderRadius.circular(_cardRadius),
+              border: Border.all(
+                color: Theme.of(context).dividerColor.withOpacity(.13),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(.055),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                )
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(_cardRadius - _borderWidth),
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: -35,
+                    right: -30,
+                    child: Container(
+                      width: 130,
+                      height: 130,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: accent.withOpacity(.08),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 13, 10, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: accent.withOpacity(.12),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: getPlatformImage(peer.platform, size: 24),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    displayName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    supportingName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Theme.of(context).hintColor,
+                                      fontSize: 9,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            checkBoxOrActionMoreLandscape(peer, isTile: false),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: peer.online
+                                    ? const Color(0xFF37CF91)
+                                    : Theme.of(context).hintColor,
+                                shape: BoxShape.circle,
+                                boxShadow: peer.online
+                                    ? [
+                                        BoxShadow(
+                                          color: const Color(0xFF37CF91)
+                                              .withOpacity(.35),
+                                          blurRadius: 7,
+                                        )
+                                      ]
+                                    : null,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              peer.online ? 'ONLINE' : 'OFFLINE',
+                              style: TextStyle(
+                                color: peer.online
+                                    ? const Color(0xFF37CF91)
+                                    : Theme.of(context).hintColor,
+                                fontSize: 8,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: .8,
+                              ),
+                            ),
+                            const Spacer(),
+                            Icon(Icons.tag_rounded, size: 12, color: accent),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                peer.device_group_name.isEmpty
+                                    ? 'Unassigned'
+                                    : peer.device_group_name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: accent,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surface
+                                .withOpacity(.62),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.numbers_rounded,
+                                  size: 13, color: Theme.of(context).hintColor),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  formatID(peer.id),
+                                  style: TextStyle(
+                                    color: Theme.of(context).hintColor,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: .45,
+                                  ),
+                                ),
+                              ),
+                              Icon(Icons.open_in_new_rounded,
+                                  size: 13,
+                                  color: Theme.of(context)
+                                      .hintColor
+                                      .withOpacity(.75)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Color _fmsDeskGroupAccent(Peer peer) {
+    final group = gFFI.groupModel.deviceGroups
+        .firstWhereOrNull((item) => item.name == peer.device_group_name);
+    final normalized = group?.color.replaceFirst('#', '') ?? '';
+    final parsed = int.tryParse(normalized, radix: 16);
+    return parsed == null
+        ? str2color(peer.device_group_name, 0xFF)
+        : Color(0xFF000000 | parsed);
   }
 
   List _frontN<T>(List list, int n) {
@@ -1339,12 +1557,196 @@ class MyGroupPeerCard extends BasePeerCard {
     if (gFFI.userModel.userName.isNotEmpty) {
       menuItems.add(_addToAb(peer));
     }
+    final currentGroup = gFFI.groupModel.deviceGroups
+        .firstWhereOrNull((group) => group.name == peer.device_group_name);
+    final canMoveFromCurrent = peer.device_group_name == 'Unassigned' ||
+        currentGroup?.canManage == true;
+    final canUnassign = peer.device_group_name != 'Unassigned' &&
+        currentGroup?.canManage == true &&
+        currentGroup?.guid.isNotEmpty == true;
+    final hasDestination = gFFI.groupModel.deviceGroups.any((group) =>
+        group.canManage &&
+        group.guid.isNotEmpty &&
+        group.name != peer.device_group_name);
+    if (gFFI.userModel.canManageDeviceGroups.value &&
+        canMoveFromCurrent &&
+        (hasDestination || canUnassign)) {
+      menuItems.add(MenuEntryDivider());
+      menuItems.add(MenuEntryButton<String>(
+        childBuilder: (TextStyle? style) => Row(
+          children: [
+            Icon(Icons.drive_file_move_outline, size: 17, color: style?.color)
+                .marginOnly(right: 8),
+            Text('Move to Computer Group', style: style),
+          ],
+        ),
+        proc: () => _movePeerToComputerGroup(context, peer),
+        padding: menuPadding,
+        dismissOnClicked: true,
+      ));
+    }
     return menuItems;
   }
 
   @protected
   @override
   void _update() => gFFI.groupModel.pull();
+}
+
+Future<void> _movePeerToComputerGroup(BuildContext context, Peer peer) async {
+  final currentGroup = gFFI.groupModel.deviceGroups
+      .firstWhereOrNull((group) => group.name == peer.device_group_name);
+  final canUnassign = peer.device_group_name != 'Unassigned' &&
+      currentGroup?.canManage == true &&
+      currentGroup?.guid.isNotEmpty == true;
+  final destinations = gFFI.groupModel.deviceGroups
+      .where((group) =>
+          group.canManage &&
+          group.guid.isNotEmpty &&
+          group.name != peer.device_group_name)
+      .toList()
+    ..sort((left, right) =>
+        left.name.toLowerCase().compareTo(right.name.toLowerCase()));
+  if (destinations.isEmpty && !canUnassign) {
+    showToast('No authorized destination groups are available.');
+    return;
+  }
+  final destination = await showDialog<DeviceGroupPayload>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      titlePadding: const EdgeInsets.fromLTRB(22, 20, 16, 0),
+      contentPadding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      title: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: const Color(0xFF37CF91).withOpacity(.12),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: const Icon(Icons.drive_file_move_outline,
+                color: Color(0xFF37CF91), size: 20),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Move remote client'),
+                const SizedBox(height: 3),
+                Text(
+                  peer.alias.isNotEmpty
+                      ? '${peer.alias} · ${peer.id}'
+                      : peer.id,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      color: Theme.of(context).hintColor, fontSize: 9),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 430,
+        height: math.min(
+            360.0, 66.0 * (destinations.length + (canUnassign ? 1 : 0))),
+        child: ListView.separated(
+          itemCount: destinations.length + (canUnassign ? 1 : 0),
+          separatorBuilder: (_, __) => Divider(
+              height: 1,
+              color: Theme.of(context).dividerColor.withOpacity(.12)),
+          itemBuilder: (context, index) {
+            if (canUnassign && index == 0) {
+              return ListTile(
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
+                leading: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).hintColor.withOpacity(.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(Icons.folder_off_outlined,
+                      color: Theme.of(context).hintColor, size: 17),
+                ),
+                title: const Text('Unassigned',
+                    style:
+                        TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                subtitle: Text(
+                  'Remove from ${peer.device_group_name}',
+                  style: TextStyle(
+                      color: Theme.of(context).hintColor,
+                      fontSize: 8,
+                      letterSpacing: .35),
+                ),
+                trailing: const Icon(Icons.arrow_forward_rounded, size: 16),
+                onTap: () => Navigator.of(dialogContext)
+                    .pop(DeviceGroupPayload('Unassigned', systemGroup: true)),
+              );
+            }
+            final destinationIndex = index - (canUnassign ? 1 : 0);
+            final group = destinations[destinationIndex];
+            final normalized = group.color.replaceFirst('#', '');
+            final parsed = int.tryParse(normalized, radix: 16);
+            final accent = parsed == null
+                ? str2color(group.name, 0xFF)
+                : Color(0xFF000000 | parsed);
+            return ListTile(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
+              leading: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child:
+                    Icon(Icons.folder_copy_outlined, color: accent, size: 17),
+              ),
+              title: Text(group.name,
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w600)),
+              subtitle: Text(
+                '${group.deviceCount} clients · ${group.accessLevel.toUpperCase()} ACCESS',
+                style: TextStyle(
+                    color: Theme.of(context).hintColor,
+                    fontSize: 8,
+                    letterSpacing: .45),
+              ),
+              trailing: const Icon(Icons.arrow_forward_rounded, size: 16),
+              onTap: () => Navigator.of(dialogContext).pop(group),
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('Cancel'),
+        ),
+      ],
+    ),
+  );
+  if (destination == null) return;
+  try {
+    if (destination.systemGroup &&
+        destination.name == 'Unassigned' &&
+        currentGroup != null) {
+      await gFFI.groupModel.unassignPeer(peer, currentGroup);
+      showToast('${peer.id} moved to Unassigned');
+    } else {
+      await gFFI.groupModel.movePeerToGroup(peer, destination);
+      showToast('${peer.id} moved to ${destination.name}');
+    }
+  } catch (exception) {
+    showToast(exception.toString());
+  }
 }
 
 void _rdpDialog(String id) async {

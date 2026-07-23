@@ -19,6 +19,8 @@ class UserModel {
   final RxString displayName = ''.obs;
   final RxString avatar = ''.obs;
   final RxBool isAdmin = false.obs;
+  final RxBool canManageDeviceGroups = false.obs;
+  final RxBool canCreateDeviceGroups = false.obs;
   final RxString networkError = ''.obs;
   bool get isLogin => userName.isNotEmpty;
   String get displayNameOrUserName =>
@@ -130,6 +132,9 @@ class UserModel {
     userName.value = '';
     displayName.value = '';
     avatar.value = '';
+    isAdmin.value = false;
+    canManageDeviceGroups.value = false;
+    canCreateDeviceGroups.value = false;
   }
 
   _parseAndUpdateUser(UserPayload user) {
@@ -137,6 +142,8 @@ class UserModel {
     displayName.value = user.displayName;
     avatar.value = user.avatar;
     isAdmin.value = user.isAdmin;
+    canManageDeviceGroups.value = user.canManageDeviceGroups;
+    canCreateDeviceGroups.value = user.canCreateDeviceGroups;
     bind.mainSetLocalOption(key: 'user_info', value: jsonEncode(user));
     if (isWeb) {
       // ugly here, tmp solution

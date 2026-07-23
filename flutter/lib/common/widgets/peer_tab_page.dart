@@ -552,7 +552,8 @@ class _PeerTabPageState extends State<PeerTabPage>
   List<Widget> _landscapeRightActions(BuildContext context) {
     final model = Provider.of<PeerTabModel>(context);
     return [
-      const PeerSearchBar().marginOnly(right: 13),
+      if (model.currentTab != PeerTabIndex.group.index)
+        const PeerSearchBar().marginOnly(right: 13),
       _createRefresh(
           index: PeerTabIndex.ab, loading: gFFI.abModel.currentAbLoading),
       _createRefresh(
@@ -582,6 +583,7 @@ class _PeerTabPageState extends State<PeerTabPage>
     final availableWidth = screenWidth - 10 * 2 - leftActionsSize - 2 * 2;
     final searchWidth = 120;
     final otherActionWidth = 18 + 10;
+    final hasInlineSearch = model.currentTab != PeerTabIndex.group.index;
 
     dropDown(List<Widget> menus) {
       final padding = 6.0;
@@ -619,7 +621,7 @@ class _PeerTabPageState extends State<PeerTabPage>
 
     // Always show search, refresh
     List<Widget> actions = [
-      const PeerSearchBar(),
+      if (model.currentTab != PeerTabIndex.group.index) const PeerSearchBar(),
       if (model.currentTab == PeerTabIndex.ab.index)
         _createRefresh(
             index: PeerTabIndex.ab, loading: gFFI.abModel.currentAbLoading),
@@ -633,8 +635,8 @@ class _PeerTabPageState extends State<PeerTabPage>
       if (model.currentTab == PeerTabIndex.ab.index) _toggleTags()
     ];
     final rightWidth = availableWidth -
-        searchWidth -
-        (actions.length == 2 ? otherActionWidth : 0);
+        (hasInlineSearch ? searchWidth : 0) -
+        (actions.isNotEmpty ? otherActionWidth : 0);
     final availablePositions = rightWidth ~/ otherActionWidth;
 
     if (availablePositions < dynamicActions.length &&

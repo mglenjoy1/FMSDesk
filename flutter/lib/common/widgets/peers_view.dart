@@ -187,6 +187,9 @@ class _PeersViewState extends State<_PeersView>
       child: Consumer<Peers>(builder: (context, peers, child) {
         if (peers.peers.isEmpty) {
           gFFI.peerTabModel.setCurrentTabCachedPeers([]);
+          if (widget.peerTabIndex == PeerTabIndex.group) {
+            return _buildFmsDeskEmptyState();
+          }
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -237,6 +240,9 @@ class _PeersViewState extends State<_PeersView>
             var peers = snapshot.data!;
             if (peers.length > 1000) peers = peers.sublist(0, 1000);
             gFFI.peerTabModel.setCurrentTabCachedPeers(peers);
+            if (peers.isEmpty && widget.peerTabIndex == PeerTabIndex.group) {
+              return _buildFmsDeskEmptyState();
+            }
             buildOnePeer(Peer peer, bool isPortrait) {
               final visibilityChild = VisibilityDetector(
                 key: ValueKey(_cardId(peer.id)),
@@ -251,12 +257,28 @@ class _PeersViewState extends State<_PeersView>
               // and the peers change event will trigger _buildPeersView().
               return !isPortrait
                   ? Obx(() => peerCardUiType.value == PeerUiType.list
-                      ? Container(height: 45, child: visibilityChild)
+                      ? Container(
+                          height: widget.peerTabIndex == PeerTabIndex.group
+                              ? 54
+                              : 45,
+                          child: visibilityChild)
                       : peerCardUiType.value == PeerUiType.grid
                           ? SizedBox(
-                              width: 220, height: 140, child: visibilityChild)
+                              width: widget.peerTabIndex == PeerTabIndex.group
+                                  ? 270
+                                  : 220,
+                              height: widget.peerTabIndex == PeerTabIndex.group
+                                  ? 174
+                                  : 140,
+                              child: visibilityChild)
                           : SizedBox(
-                              width: 220, height: 42, child: visibilityChild))
+                              width: widget.peerTabIndex == PeerTabIndex.group
+                                  ? 270
+                                  : 220,
+                              height: widget.peerTabIndex == PeerTabIndex.group
+                                  ? 50
+                                  : 42,
+                              child: visibilityChild))
                   : Container(child: visibilityChild);
             }
 
@@ -308,6 +330,63 @@ class _PeersViewState extends State<_PeersView>
     }, obslist);
 
     return body;
+  }
+
+  Widget _buildFmsDeskEmptyState() {
+    final hasSearch = peerSearchText.value.trim().isNotEmpty;
+    final availability = gFFI.groupModel.selectedAvailability.value;
+    final title = hasSearch
+        ? 'No matching remote clients'
+        : availability == 'online'
+            ? 'No clients are online'
+            : availability == 'offline'
+                ? 'No offline clients'
+                : 'No clients in this scope';
+    final description = hasSearch
+        ? 'Try fewer terms or search by RustDesk ID, computer, group, owner, or note.'
+        : 'Change the availability filter or choose All computers.';
+    return Center(
+      child: Container(
+        width: 420,
+        padding: const EdgeInsets.all(30),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+              color: Theme.of(context).dividerColor.withOpacity(.14)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: const Color(0xFF37CF91).withOpacity(.1),
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: const Icon(Icons.manage_search_rounded,
+                  color: Color(0xFF37CF91), size: 25),
+            ),
+            const SizedBox(height: 15),
+            Text(title,
+                textAlign: TextAlign.center,
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 7),
+            Text(
+              description,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Theme.of(context).hintColor,
+                fontSize: 10,
+                height: 1.45,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   var _queryInterval = const Duration(seconds: 20);

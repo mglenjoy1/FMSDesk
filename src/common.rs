@@ -62,6 +62,9 @@ pub const PLATFORM_ANDROID: &str = "Android";
 
 pub const TIMER_OUT: Duration = Duration::from_secs(1);
 pub const DEFAULT_KEEP_ALIVE: i32 = 60_000;
+const FMSDESK_SERVER: &str = "sos.fmspos.com";
+const FMSDESK_API_SERVER: &str = "https://sos.fmspos.com";
+const FMSDESK_SERVER_PUBLIC_KEY: &str = "OETQPGXO0XCEqFiZN5accYIz9e5TxGKJTvUQiMNLqkk=";
 
 const MIN_VER_MULTI_UI_SESSION: &str = "1.2.4";
 
@@ -122,6 +125,31 @@ impl Drop for SimpleCallOnReturn {
 }
 
 pub fn global_init() -> bool {
+    // FMSDesk is a compatibility-preserving RustDesk technician client. Keep
+    // protocol and crate identifiers unchanged, but give the application its
+    // own runtime identity and configuration namespace. A signed custom-client
+    // payload may still override this default later in startup.
+    if let Ok(mut app_name) = hbb_common::config::APP_NAME.write() {
+        if app_name.as_str() == "RustDesk" {
+            *app_name = "FMSDesk".to_owned();
+        }
+    }
+    if let Ok(mut defaults) = hbb_common::config::DEFAULT_SETTINGS.write() {
+        defaults
+            .entry(keys::OPTION_CUSTOM_RENDEZVOUS_SERVER.to_owned())
+            .or_insert_with(|| FMSDESK_SERVER.to_owned());
+        defaults
+            .entry(keys::OPTION_API_SERVER.to_owned())
+            .or_insert_with(|| FMSDESK_API_SERVER.to_owned());
+        defaults
+            .entry(keys::OPTION_KEY.to_owned())
+            .or_insert_with(|| FMSDESK_SERVER_PUBLIC_KEY.to_owned());
+    }
+    if let Ok(mut local_defaults) = hbb_common::config::DEFAULT_LOCAL_SETTINGS.write() {
+        local_defaults
+            .entry(keys::OPTION_FLUTTER_PEER_TAB_INDEX.to_owned())
+            .or_insert_with(|| "4".to_owned());
+    }
     #[cfg(target_os = "linux")]
     {
         if !crate::platform::linux::is_x11() {
@@ -1011,7 +1039,15 @@ pub fn is_rustdesk() -> bool {
 
 #[inline]
 pub fn get_uri_prefix() -> String {
-    format!("{}://", get_app_name().to_lowercase())
+    let app_name = get_app_name();
+    let scheme = if app_name == "FMSDesk" {
+        // Keep existing rustdesk:// launch links working. This is a protocol
+        // compatibility surface, not a visible product-name surface.
+        "rustdesk".to_owned()
+    } else {
+        app_name.to_lowercase()
+    };
+    format!("{scheme}://")
 }
 
 #[cfg(target_os = "macos")]
@@ -1515,6 +1551,7 @@ async fn get_http_response_async(
         "get" => http_client.get(url),
         "post" => http_client.post(url),
         "put" => http_client.put(url),
+        "patch" => http_client.patch(url),
         "delete" => http_client.delete(url),
         _ => return Err(anyhow!("The HTTP request method is not supported!")),
     };

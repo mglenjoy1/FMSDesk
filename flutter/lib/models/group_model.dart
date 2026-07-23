@@ -11,6 +11,7 @@ import '../utils/http_service.dart' as http;
 
 class GroupModel {
   final RxBool groupLoading = false.obs;
+  final RxBool groupSaving = false.obs;
   final RxString groupLoadError = "".obs;
   final RxList<DeviceGroupPayload> deviceGroups = RxList.empty(growable: true);
   final RxList<UserPayload> users = RxList.empty(growable: true);
@@ -18,6 +19,7 @@ class GroupModel {
   final RxBool isSelectedDeviceGroup = false.obs;
   final RxString selectedAccessibleItemName = ''.obs;
   final RxString searchAccessibleItemNameText = ''.obs;
+  final RxString selectedAvailability = 'all'.obs;
   WeakReference<FFI> parent;
   var initialized = false;
   var _cacheLoadOnceFlag = false;
@@ -281,6 +283,145 @@ class GroupModel {
     return false;
   }
 
+  Future<Map<String, dynamic>> _managementRequest(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    final api = "${await bind.mainGetApiServer()}/api$path";
+    final headers = getHttpHeaders();
+    headers['Content-Type'] = 'application/json';
+    final encodedBody = jsonEncode(body ?? <String, dynamic>{});
+    late final http.Response response;
+    switch (method) {
+      case 'POST':
+        response = await http.post(Uri.parse(api),
+            headers: headers, body: encodedBody);
+        break;
+      case 'PATCH':
+        response = await http.patch(Uri.parse(api),
+            headers: headers, body: encodedBody);
+        break;
+      case 'DELETE':
+        response = await http.delete(Uri.parse(api),
+            headers: headers, body: encodedBody);
+        break;
+      default:
+        throw FmsDeskGroupException('Unsupported Computer Group operation.');
+    }
+    final decoded =
+        _jsonDecodeResp(decode_http_response(response), response.statusCode);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw FmsDeskGroupException(
+          decoded['error']?.toString() ?? 'Computer Group operation failed.');
+    }
+    return decoded;
+  }
+
+  Future<void> createDeviceGroup({
+    required String name,
+    required String note,
+    required String color,
+  }) async {
+    if (!gFFI.userModel.canCreateDeviceGroups.value) {
+      throw FmsDeskGroupException(
+          'Computer Group management access is required.');
+    }
+    groupSaving.value = true;
+    try {
+      await _managementRequest(
+        'POST',
+        '/device-groups',
+        body: {'name': name, 'note': note, 'color': color},
+      );
+      await pull(force: true);
+    } finally {
+      groupSaving.value = false;
+    }
+  }
+
+  Future<void> updateDeviceGroup(
+    DeviceGroupPayload group, {
+    required String name,
+    required String note,
+    required String color,
+  }) async {
+    if (!group.canManage || group.guid.isEmpty) {
+      throw FmsDeskGroupException('Manage access to this group is required.');
+    }
+    groupSaving.value = true;
+    try {
+      await _managementRequest(
+        'PATCH',
+        '/device-groups/${group.guid}',
+        body: {'name': name, 'note': note, 'color': color},
+      );
+      if (selectedAccessibleItemName.value == group.name) {
+        selectedAccessibleItemName.value = name;
+      }
+      await pull(force: true);
+    } finally {
+      groupSaving.value = false;
+    }
+  }
+
+  Future<void> archiveDeviceGroup(DeviceGroupPayload group) async {
+    if (!group.canManage || group.guid.isEmpty || group.systemGroup) {
+      throw FmsDeskGroupException('This Computer Group cannot be archived.');
+    }
+    groupSaving.value = true;
+    try {
+      await _managementRequest('DELETE', '/device-groups/${group.guid}');
+      if (selectedAccessibleItemName.value == group.name) {
+        selectedAccessibleItemName.value = '';
+      }
+      await pull(force: true);
+    } finally {
+      groupSaving.value = false;
+    }
+  }
+
+  Future<void> movePeerToGroup(
+      Peer peer, DeviceGroupPayload destination) async {
+    if (!destination.canManage || destination.guid.isEmpty) {
+      throw FmsDeskGroupException(
+          'Manage access to the destination group is required.');
+    }
+    groupSaving.value = true;
+    try {
+      await _managementRequest(
+        'POST',
+        '/device-groups/${destination.guid}',
+        body: {
+          'ids': [peer.id]
+        },
+      );
+      await pull(force: true);
+    } finally {
+      groupSaving.value = false;
+    }
+  }
+
+  Future<void> unassignPeer(Peer peer, DeviceGroupPayload currentGroup) async {
+    if (!currentGroup.canManage || currentGroup.guid.isEmpty) {
+      throw FmsDeskGroupException(
+          'Manage access to the current group is required.');
+    }
+    groupSaving.value = true;
+    try {
+      await _managementRequest(
+        'DELETE',
+        '/device-groups/${currentGroup.guid}/devices',
+        body: {
+          'ids': [peer.id]
+        },
+      );
+      await pull(force: true);
+    } finally {
+      groupSaving.value = false;
+    }
+  }
+
   Map<String, dynamic> _jsonDecodeResp(String body, int statusCode) {
     try {
       Map<String, dynamic> json = jsonDecode(body);
@@ -349,6 +490,8 @@ class GroupModel {
     users.clear();
     peers.clear();
     selectedAccessibleItemName.value = '';
+    searchAccessibleItemNameText.value = '';
+    selectedAvailability.value = 'all';
     await bind.mainClearGroup();
   }
 
@@ -375,4 +518,13 @@ class GroupModel {
       deviceGroups.clear();
     }
   }
+}
+
+class FmsDeskGroupException implements Exception {
+  final String message;
+
+  FmsDeskGroupException(this.message);
+
+  @override
+  String toString() => message;
 }

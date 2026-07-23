@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
-
 import 'package:back_button_interceptor/back_button_interceptor.dart';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
@@ -1689,6 +1687,22 @@ Future<bool> matchPeer(
     String searchText, Peer peer, PeerTabIndex peerTabIndex) async {
   if (searchText.isEmpty) {
     return true;
+  }
+  if (peerTabIndex == PeerTabIndex.group) {
+    final haystack = [
+      peer.id,
+      peer.hostname,
+      peer.username,
+      peer.alias,
+      peer.note,
+      peer.device_group_name,
+      peer.loginName,
+      ...peer.tags.map((tag) => tag.toString()),
+    ].join(' ').toLowerCase();
+    return searchText
+        .split(RegExp(r'\s+'))
+        .where((term) => term.isNotEmpty)
+        .every(haystack.contains);
   }
   if (peer.id.toLowerCase().contains(searchText)) {
     return true;
