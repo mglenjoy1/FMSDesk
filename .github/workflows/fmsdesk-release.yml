@@ -1,0 +1,23 @@
+name: Publish FMSDesk desktop release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release-tag:
+        description: GitHub prerelease tag for the desktop artifacts
+        required: true
+        default: fmsdesk-1.4.9
+        type: string
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  publish:
+    uses: ./.github/workflows/flutter-build.yml
+    secrets: inherit
+    with:
+      desktop-only: true
+      upload-artifact: true
+      upload-tag: ${{ inputs.release-tag }}
