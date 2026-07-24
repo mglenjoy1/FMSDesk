@@ -1,3 +1,45 @@
+# FMSDesk
+
+FMSDesk is the FMSPOS remote-support desktop client: a focused, public-source
+distribution of [RustDesk](https://github.com/rustdesk/rustdesk) 1.4.9 for the
+FMSPOS-operated rendezvous, relay, and technician-account edge.
+
+[Download FMSDesk](https://sos.fmspos.com/#downloads) ·
+[Technician Desk](https://sos.fmspos.com/desk/) ·
+[macOS build workflow](https://github.com/mglenjoy1/FMSDesk/actions/workflows/fmsdesk-macos.yml)
+
+## FMSPOS distribution
+
+- `sos.fmspos.com`, its HTTPS account API, and the FMSPOS server public key are
+  compiled into the client.
+- The desktop workspace adds searchable enrolled-client inventory and
+  computer-group management for authorized technicians, managers, and
+  administrators.
+- Client downloads never contain a technician credential, OAuth token,
+  unattended password, or one-time support password.
+- A remote endpoint may receive support without holding a technician account;
+  initiating control remains restricted to an active, approved FMSPOS account
+  and its server-side group permissions.
+- Windows and macOS preview packages are currently unsigned. The download page
+  publishes SHA-256 manifests and clearly identifies that trust state.
+
+## Builds and provenance
+
+The FMSPOS source baseline is tagged
+[`fmsdesk-v1.4.9-fmspos.1`](https://github.com/mglenjoy1/FMSDesk/tree/fmsdesk-v1.4.9-fmspos.1).
+The focused macOS workflow builds native Intel and Apple-silicon DMGs on
+GitHub-hosted macOS runners. Production downloads are promoted only after
+container, bundle identity, Mach-O architecture, compiled server identity, and
+checksum validation.
+
+The product remains licensed under AGPL-3.0. FMSDesk preserves RustDesk
+protocol compatibility and upstream attribution; it is not the RustDesk
+project's official binary distribution.
+
+---
+
+## Upstream RustDesk documentation
+
 <p align="center">
   <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#raw-steps-to-build">Build</a> •
@@ -179,4 +221,3 @@ Please ensure that you run these commands from the root of the RustDesk reposito
 ![File Transfer](https://github.com/rustdesk/rustdesk/assets/28412477/39511ad3-aa9a-4f8c-8947-1cce286a46ad)
 
 ![TCP Tunneling](https://github.com/rustdesk/rustdesk/assets/28412477/78e8708f-e87e-4570-8373-1360033ea6c5)
-
