@@ -375,6 +375,14 @@ jobs:
         with:
           prerelease: true
           tag_name: ${{ env.TAG_NAME }}
+          name: FMSDesk 1.4.9 desktop preview
+          body: |
+            FMSDesk desktop client with the FMSPOS computer-group workspace and
+            embedded sos.fmspos.com server identity.
+
+            These preview artifacts are not Authenticode-signed. Windows may
+            display a SmartScreen warning. Production signing will require an
+            FMSPOS code-signing identity.
           files: |
             ./SignOutput/FMSDesk-*.msi
             ./SignOutput/FMSDesk-*.exe
@@ -867,6 +875,13 @@ jobs:
         with:
           prerelease: true
           tag_name: ${{ env.TAG_NAME }}
+          name: FMSDesk 1.4.9 desktop preview
+          body: |
+            FMSDesk desktop client with the FMSPOS computer-group workspace and
+            embedded sos.fmspos.com server identity.
+
+            These preview artifacts are not Apple Developer ID signed or
+            notarized. Production signing will require FMSPOS Apple credentials.
           files: |
             FMSDesk-*-${{ matrix.job.arch }}.dmg
 
