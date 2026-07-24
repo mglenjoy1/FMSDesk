@@ -640,7 +640,7 @@ def main():
 
 def md5_file(fn):
     md5 = hashlib.md5(open('tmpdeb/' + fn, 'rb').read()).hexdigest()
-    system2('echo "%s  /%s" >> tmpdeb/DEBIAN/md5sums' % (md5, fn))
+    system2('echo "%s  %s" >> tmpdeb/DEBIAN/md5sums' % (md5, fn))
 
 def md5_file_folder(base_dir):
     base_path = Path(base_dir)
